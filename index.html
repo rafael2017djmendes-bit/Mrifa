@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M Rifas</title>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<style>
+body{
+    font-family:Arial;
+    background:#0a0a0a;
+    color:white;
+    text-align:center;
+    margin:0;
+}
+header{
+    padding:25px;
+    background:black;
+    border-bottom:3px solid gold;
+}
+h1{
+    color:gold;
+    font-size:40px;
+    margin:0;
+}
+.premio{
+    background:gold;
+    color:black;
+    padding:10px 25px;
+    border-radius:8px;
+    font-weight:bold;
+    display:inline-block;
+    margin-top:10px;
+}
+input{
+    padding:10px;
+    border-radius:8px;
+    border:none;
+    width:250px;
+}
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(60px,1fr));
+    gap:8px;
+    padding:20px;
+    max-width:1200px;
+    margin:auto;
+}
+.numero{
+    padding:12px;
+    background:#1c1c1c;
+    border:2px solid gold;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+}
+.numero:hover{
+    background:gold;
+    color:black;
+}
+.vendido{
+    background:red !important;
+    border:none;
+    cursor:not-allowed;
+}
+.pixbox{
+    background:#111;
+    border:2px solid gold;
+    padding:20px;
+    margin:20px auto;
+    border-radius:10px;
+    max-width:400px;
+}
+button{
+    background:gold;
+    border:none;
+    padding:10px 20px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+}
+.whats{
+    background:#25d366;
+    color:white;
+    padding:12px 20px;
+    border-radius:8px;
+    text-decoration:none;
+    display:inline-block;
+    margin-top:10px;
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>M RIFAS</h1>
+<div class="premio">🎉 PRÊMIO: R$ 1.000 NO PIX 🎉</div>
+<p>Valor do número: R$ 2,50</p>
+</header>
+
+<h3>Vendidos: <span id="contador">0</span> / 1000</h3>
+
+<div style="margin:20px;">
+<h3>Digite seu nome antes de escolher o número</h3>
+<input type="text" id="nomeCliente" placeholder="Seu nome completo">
+</div>
+
+<div class="pixbox">
+<h3>💰 PAGAMENTO VIA PIX</h3>
+<p><b>Chave PIX:</b> 14981333507</p>
+<button onclick="copiarPix()">Copiar PIX</button>
+
+<p style="margin-top:15px;">
+Após realizar o pagamento, envie o comprovante junto com seu nome e número escolhido para confirmação.
+</p>
+
+<a id="whatsBtn" class="whats" target="_blank">
+📲 Enviar comprovante no WhatsApp
+</a>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<script>
+
+var firebaseConfig = {
+  apiKey: "AIzaSyA2AIrKIE6HKu1GuyuCQOLddLK00SMW9hs",
+  authDomain: "m-rifas.firebaseapp.com",
+  databaseURL: "https://m-rifas-default-rtdb.firebaseio.com",
+  projectId: "m-rifas",
+  storageBucket: "m-rifas.firebasestorage.app",
+  messagingSenderId: "131908834790",
+  appId: "1:131908834790:web:5476265c2c73bfe4d1b227"
+};
+
+firebase.initializeApp(firebaseConfig);
+var db = firebase.database();
+
+let total = 1000;
+let grid = document.getElementById("grid");
+let contador = document.getElementById("contador");
+let whatsBtn = document.getElementById("whatsBtn");
+
+for(let i=1;i<=total;i++){
+    let div=document.createElement("div");
+    div.classList.add("numero");
+    div.id="num-"+i;
+    div.innerText=i;
+
+    div.onclick=function(){
+        reservarNumero(i);
+    }
+
+    grid.appendChild(div);
+}
+
+function reservarNumero(numero){
+
+    let nome = document.getElementById("nomeCliente").value;
+
+    if(!nome){
+        alert("Digite seu nome antes de escolher o número!");
+        return;
+    }
+
+    db.ref("vendidos/"+numero).once("value").then(function(snapshot){
+        if(snapshot.exists()){
+            alert("Número já vendido!");
+        }else{
+
+            db.ref("vendidos/"+numero).set({
+                nome: nome,
+                pago: false
+            });
+
+            atualizarWhats(numero, nome);
+
+            alert("Número reservado! Faça o pagamento e envie o comprovante.");
+        }
+    });
+}
+
+function atualizarWhats(numero, nome){
+    let mensagem = `Olá! Meu nome é ${nome}. Reservei o número ${numero} na M Rifas. Segue o comprovante do PIX.`;
+    let link = "https://wa.me/5514982305979?text=" + encodeURIComponent(mensagem);
+    whatsBtn.href = link;
+}
+
+db.ref("vendidos").on("value", function(snapshot){
+    let vendidos = snapshot.val() || {};
+    let count=0;
+
+    for(let i=1;i<=total;i++){
+        let el=document.getElementById("num-"+i);
+        if(vendidos[i]){
+            el.classList.add("vendido");
+            count++;
+        }else{
+            el.classList.remove("vendido");
+        }
+    }
+
+    contador.innerText=count;
+});
+
+function copiarPix(){
+    navigator.clipboard.writeText("14981333507");
+    alert("PIX copiado!");
+}
+
+</script>
+
+</body>
+</html>
